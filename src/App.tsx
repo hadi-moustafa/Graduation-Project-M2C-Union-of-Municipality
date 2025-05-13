@@ -1,38 +1,35 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider, CssBaseline } from '@mui/material';
-import { createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { theme } from './theme';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import SignIn from './pages/SignIn';
-import './App.css';
+import MunicipalityList from './pages/municipalities/MunicipalityList';
+import MunicipalityAdd from './pages/municipalities/MunicipalityAdd';
+import MunicipalityEdit from './pages/municipalities/MunicipalityEdit';
+import MunicipalityCompare from './pages/municipalities/MunicipalityCompare';
+import NotificationCenter from './pages/notifications/NotificationCenter';
+import EmergencyAlert from './pages/notifications/EmergencyAlert';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#1a237e', // Deep blue color similar to DGLAC
-    },
-    secondary: {
-      main: '#f50057',
-    },
-  },
-  typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
-  },
-});
-
-const App: React.FC = () => {
+function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
-        <div className="App">
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
           <Header />
-          <main>
+          <main style={{ flex: 1 }}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/signin" element={<SignIn />} />
+              <Route path="/municipalities" element={<MunicipalityList />} />
+              <Route path="/municipalities/add" element={<MunicipalityAdd />} />
+              <Route path="/municipalities/edit/:id" element={<MunicipalityEdit />} />
+              <Route path="/municipalities/compare" element={<MunicipalityCompare />} />
+              <Route path="/notifications/center" element={<NotificationCenter />} />
+              <Route path="/notifications/emergency" element={<EmergencyAlert />} />
             </Routes>
           </main>
           <Footer />
@@ -40,6 +37,6 @@ const App: React.FC = () => {
       </Router>
     </ThemeProvider>
   );
-};
+}
 
 export default App;

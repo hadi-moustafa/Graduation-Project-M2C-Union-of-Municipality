@@ -11,16 +11,18 @@ import {
   useTheme,
   useMediaQuery,
   Container,
+  Stack,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import LanguageIcon from '@mui/icons-material/Language';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
 
 const StyledAppBar = styled(AppBar)(({ theme }) => ({
   backgroundColor: 'white',
   color: theme.palette.primary.main,
-  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+  boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+  position: 'sticky',
 }));
 
 const Logo = styled(Typography)(({ theme }) => ({
@@ -28,22 +30,23 @@ const Logo = styled(Typography)(({ theme }) => ({
   textDecoration: 'none',
   color: 'inherit',
   flexGrow: 1,
+  fontSize: '1.5rem',
 }));
 
 const NavButton = styled(Button)(({ theme }) => ({
   marginLeft: theme.spacing(2),
   color: theme.palette.primary.main,
   '&:hover': {
-    backgroundColor: 'rgba(25, 118, 210, 0.04)',
+    backgroundColor: 'rgba(0, 51, 102, 0.04)',
   },
 }));
 
 const SignInButton = styled(Button)(({ theme }) => ({
-  marginLeft: theme.spacing(2),
-  backgroundColor: theme.palette.primary.main,
-  color: 'white',
+  color: theme.palette.primary.main,
+  borderColor: theme.palette.primary.main,
   '&:hover': {
-    backgroundColor: theme.palette.primary.dark,
+    backgroundColor: 'rgba(0, 51, 102, 0.04)',
+    borderColor: theme.palette.primary.dark,
   },
 }));
 
@@ -52,6 +55,8 @@ const Header: React.FC = () => {
   const [langAnchorEl, setLangAnchorEl] = useState<null | HTMLElement>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -63,6 +68,7 @@ const Header: React.FC = () => {
 
   const handleClose = () => {
     setAnchorEl(null);
+    setActiveMenu(null);
   };
 
   const handleLangClose = () => {
@@ -71,26 +77,82 @@ const Header: React.FC = () => {
 
   const menuItems = [
     { text: 'Home', path: '/' },
-    { text: 'About', path: '/about' },
-    { text: 'Services', path: '/services' },
+    { 
+      text: 'Municipalities',
+      path: '/municipalities',
+      subItems: [
+        { text: 'List', path: '/municipalities' },
+        { text: 'Add New', path: '/municipalities/add' },
+        { text: 'Compare', path: '/municipalities/compare' },
+        { text: 'Resources', path: '/municipalities/resources' },
+      ]
+    },
+    { 
+      text: 'Services',
+      path: '/services',
+      subItems: [
+        { text: 'Available Services', path: '/services/list' },
+        { text: 'Service Status', path: '/services/status' },
+        { text: 'Feedback', path: '/services/feedback' },
+      ]
+    },
+    { 
+      text: 'Projects',
+      path: '/projects',
+      subItems: [
+        { text: 'Active Projects', path: '/projects/active' },
+        { text: 'Project Statistics', path: '/projects/stats' },
+      ]
+    },
+    { 
+      text: 'Reports',
+      path: '/reports',
+      subItems: [
+        { text: 'Generate Report', path: '/reports/generate' },
+        { text: 'View Reports', path: '/reports/view' },
+      ]
+    },
+    { 
+      text: 'Documents',
+      path: '/documents',
+      subItems: [
+        { text: 'Issue Document', path: '/documents/issue' },
+        { text: 'Verify Document', path: '/documents/verify' },
+        { text: 'Blockchain Viewer', path: '/documents/blockchain' },
+      ]
+    },
+    { 
+      text: 'Notifications',
+      path: '/notifications',
+      subItems: [
+        { text: 'Notification Center', path: '/notifications/center' },
+        { text: 'Emergency Alerts', path: '/notifications/emergency' },
+      ]
+    },
     { text: 'Contact', path: '/contact' },
   ];
 
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, menuText: string) => {
+    setAnchorEl(event.currentTarget);
+    setActiveMenu(menuText);
+  };
+
   return (
-    <StyledAppBar position="sticky">
+    <StyledAppBar>
       <Container maxWidth="lg">
-        <Toolbar>
+        <Toolbar disableGutters>
           <Box
             component={RouterLink}
             to="/"
             sx={{
               textDecoration: 'none',
               color: 'inherit',
-              flexGrow: 1,
+              display: 'flex',
+              alignItems: 'center',
             }}
           >
             <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-              DGLAC
+              Union of Municipalities
             </Typography>
           </Box>
 
@@ -101,6 +163,7 @@ const Header: React.FC = () => {
                 color="inherit"
                 aria-label="menu"
                 onClick={handleMenu}
+                sx={{ ml: 'auto' }}
               >
                 <MenuIcon />
               </IconButton>
@@ -108,6 +171,12 @@ const Header: React.FC = () => {
                 anchorEl={anchorEl}
                 open={Boolean(anchorEl)}
                 onClose={handleClose}
+                PaperProps={{
+                  sx: {
+                    mt: 1.5,
+                    minWidth: 200,
+                  },
+                }}
               >
                 {menuItems.map((item) => (
                   <MenuItem
@@ -129,56 +198,95 @@ const Header: React.FC = () => {
               </Menu>
             </>
           ) : (
-            <Box>
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{ ml: 'auto', alignItems: 'center' }}
+            >
               {menuItems.map((item) => (
-                <Button
-                  key={item.text}
-                  component={RouterLink}
-                  to={item.path}
-                  sx={{
-                    marginLeft: 2,
-                    color: 'primary.main',
-                    '&:hover': {
-                      backgroundColor: 'rgba(25, 118, 210, 0.04)',
-                    },
-                  }}
-                >
-                  {item.text}
-                </Button>
+                <React.Fragment key={item.text}>
+                  {item.subItems ? (
+                    <>
+                      <Button
+                        onClick={(e) => handleMenuOpen(e, item.text)}
+                        sx={{
+                          color: 'primary.main',
+                          '&:hover': {
+                            backgroundColor: 'rgba(0, 51, 102, 0.04)',
+                          },
+                        }}
+                      >
+                        {item.text}
+                      </Button>
+                      <Menu
+                        anchorEl={anchorEl}
+                        open={Boolean(anchorEl) && activeMenu === item.text}
+                        onClose={handleClose}
+                        PaperProps={{
+                          sx: {
+                            mt: 1.5,
+                            minWidth: 200,
+                          },
+                        }}
+                      >
+                        {item.subItems.map((subItem) => (
+                          <MenuItem
+                            key={subItem.text}
+                            component={RouterLink}
+                            to={subItem.path}
+                            onClick={handleClose}
+                          >
+                            {subItem.text}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    </>
+                  ) : (
+                    <Button
+                      component={RouterLink}
+                      to={item.path}
+                      sx={{
+                        color: 'primary.main',
+                        '&:hover': {
+                          backgroundColor: 'rgba(0, 51, 102, 0.04)',
+                        },
+                      }}
+                    >
+                      {item.text}
+                    </Button>
+                  )}
+                </React.Fragment>
               ))}
-              <Button
-                component={RouterLink}
-                to="/signin"
-                variant="contained"
-                sx={{
-                  marginLeft: 2,
-                  backgroundColor: 'primary.main',
-                  color: 'white',
-                  '&:hover': {
-                    backgroundColor: 'primary.dark',
+              <IconButton
+                color="inherit"
+                onClick={handleLangMenu}
+                sx={{ ml: 1 }}
+              >
+                <LanguageIcon />
+              </IconButton>
+              <Menu
+                anchorEl={langAnchorEl}
+                open={Boolean(langAnchorEl)}
+                onClose={handleLangClose}
+                PaperProps={{
+                  sx: {
+                    mt: 1.5,
                   },
                 }}
               >
-                Sign In
-              </Button>
-            </Box>
+                <MenuItem onClick={handleLangClose}>English</MenuItem>
+                <MenuItem onClick={handleLangClose}>العربية</MenuItem>
+              </Menu>
+              <Box sx={{ display: { xs: 'none', md: 'flex' }, ml: 'auto' }}>
+                <SignInButton
+                  variant="outlined"
+                  onClick={() => navigate('/signin')}
+                >
+                  Sign In
+                </SignInButton>
+              </Box>
+            </Stack>
           )}
-
-          <IconButton
-            color="inherit"
-            onClick={handleLangMenu}
-            sx={{ ml: 2 }}
-          >
-            <LanguageIcon />
-          </IconButton>
-          <Menu
-            anchorEl={langAnchorEl}
-            open={Boolean(langAnchorEl)}
-            onClose={handleLangClose}
-          >
-            <MenuItem onClick={handleLangClose}>English</MenuItem>
-            <MenuItem onClick={handleLangClose}>عربي</MenuItem>
-          </Menu>
         </Toolbar>
       </Container>
     </StyledAppBar>
