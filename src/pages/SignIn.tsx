@@ -20,6 +20,7 @@ import {
   Lock as LockIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(4),
@@ -40,6 +41,7 @@ const Logo = styled(Typography)(({ theme }) => ({
 
 const SignIn = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -59,11 +61,10 @@ const SignIn = () => {
     e.preventDefault();
     setError('');
 
-    try {
-      // TODO: Implement actual authentication logic here
-      console.log('Sign in attempt with:', formData);
+    const success = login(formData.email, formData.password);
+    if (success) {
       navigate('/');
-    } catch (err) {
+    } else {
       setError('Invalid email or password');
     }
   };

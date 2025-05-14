@@ -17,6 +17,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import LanguageIcon from '@mui/icons-material/Language';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
+import { useAuth } from '../context/AuthContext';
 
 const StyledAppBar = styled(AppBar)(({ theme }) => ({
   backgroundColor: 'white',
@@ -57,6 +58,7 @@ const Header: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { isAuthenticated, logout } = useAuth();
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -135,6 +137,11 @@ const Header: React.FC = () => {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, menuText: string) => {
     setAnchorEl(event.currentTarget);
     setActiveMenu(menuText);
+  };
+
+  const handleSignOut = () => {
+    logout();
+    navigate('/signin');
   };
 
   return (
@@ -278,12 +285,21 @@ const Header: React.FC = () => {
                 <MenuItem onClick={handleLangClose}>العربية</MenuItem>
               </Menu>
               <Box sx={{ display: { xs: 'none', md: 'flex' }, ml: 'auto' }}>
-                <SignInButton
-                  variant="outlined"
-                  onClick={() => navigate('/signin')}
-                >
-                  Sign In
-                </SignInButton>
+                {isAuthenticated ? (
+                  <SignInButton
+                    variant="outlined"
+                    onClick={handleSignOut}
+                  >
+                    Sign Out
+                  </SignInButton>
+                ) : (
+                  <SignInButton
+                    variant="outlined"
+                    onClick={() => navigate('/signin')}
+                  >
+                    Sign In
+                  </SignInButton>
+                )}
               </Box>
             </Stack>
           )}
