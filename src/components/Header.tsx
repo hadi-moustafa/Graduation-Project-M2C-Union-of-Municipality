@@ -84,7 +84,6 @@ const Header: React.FC = () => {
       path: '/municipalities',
       subItems: [
         { text: 'List', path: '/municipalities' },
-        { text: 'Add New', path: '/municipalities/add' },
         { text: 'Compare', path: '/municipalities/compare' },
         { text: 'Resources', path: '/municipalities/resources' },
       ]

@@ -1,28 +1,35 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Container,
   Typography,
   Paper,
-  TextField,
-  Button,
-  Grid,
   Box,
-  Alert,
-  Breadcrumbs,
-  Link,
   Stepper,
   Step,
   StepLabel,
+  Button,
+  Grid,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Alert,
+  Breadcrumbs,
+  Link,
+  SelectChangeEvent,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
 
 interface MunicipalityFormData {
   name: string;
+  governor: string;
   governorate: string;
   population: number;
   area: number;
   budget: number;
+  status: 'Active' | 'Inactive';
   projects: number;
   complaints: number;
   services: number;
@@ -36,26 +43,38 @@ const StyledPaper = styled(Paper)(({ theme }) => ({
 
 const steps = ['Basic Information', 'Demographics', 'Resources'];
 
+const API_BASE_URL = 'http://localhost:5000/api';
+
 const MunicipalityAdd = () => {
   const navigate = useNavigate();
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState<MunicipalityFormData>({
     name: '',
+    governor: '',
     governorate: '',
     population: 0,
     area: 0,
     budget: 0,
+    status: 'Active',
     projects: 0,
     complaints: 0,
     services: 0,
   });
   const [error, setError] = useState<string | null>(null);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTextFieldChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'name' || name === 'governorate' ? value : Number(value),
+      [name]: name === 'name' || name === 'governor' || name === 'governorate' ? value : Number(value),
+    }));
+  };
+
+  const handleSelectChange = (e: SelectChangeEvent<'Active' | 'Inactive'>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
     }));
   };
 
@@ -70,7 +89,7 @@ const MunicipalityAdd = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch('/api/municipalities', {
+      const response = await fetch(`${API_BASE_URL}/municipalities`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -79,7 +98,8 @@ const MunicipalityAdd = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to add municipality');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to add municipality');
       }
 
       navigate('/municipalities');
@@ -100,7 +120,17 @@ const MunicipalityAdd = () => {
                 label="Municipality Name"
                 name="name"
                 value={formData.name}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                required
+                fullWidth
+                label="Governor"
+                name="governor"
+                value={formData.governor}
+                onChange={handleTextFieldChange}
               />
             </Grid>
             <Grid item xs={12} md={6}>
@@ -110,8 +140,22 @@ const MunicipalityAdd = () => {
                 label="Governorate"
                 name="governorate"
                 value={formData.governorate}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
               />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <FormControl fullWidth required>
+                <InputLabel>Status</InputLabel>
+                <Select<'Active' | 'Inactive'>
+                  name="status"
+                  value={formData.status}
+                  label="Status"
+                  onChange={handleSelectChange}
+                >
+                  <MenuItem value="Active">Active</MenuItem>
+                  <MenuItem value="Inactive">Inactive</MenuItem>
+                </Select>
+              </FormControl>
             </Grid>
           </Grid>
         );
@@ -126,7 +170,8 @@ const MunicipalityAdd = () => {
                 label="Population"
                 name="population"
                 value={formData.population}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
               />
             </Grid>
             <Grid item xs={12} md={6}>
@@ -137,7 +182,20 @@ const MunicipalityAdd = () => {
                 label="Area (km²)"
                 name="area"
                 value={formData.area}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField
+                required
+                fullWidth
+                type="number"
+                label="Budget ($)"
+                name="budget"
+                value={formData.budget}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
               />
             </Grid>
           </Grid>
@@ -145,54 +203,46 @@ const MunicipalityAdd = () => {
       case 2:
         return (
           <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={4}>
               <TextField
                 required
                 fullWidth
                 type="number"
-                label="Budget"
-                name="budget"
-                value={formData.budget}
-                onChange={handleChange}
-              />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <TextField
-                required
-                fullWidth
-                type="number"
-                label="Number of Projects"
+                label="Projects"
                 name="projects"
                 value={formData.projects}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={4}>
               <TextField
                 required
                 fullWidth
                 type="number"
-                label="Number of Complaints"
+                label="Complaints"
                 name="complaints"
                 value={formData.complaints}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
               />
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={4}>
               <TextField
                 required
                 fullWidth
                 type="number"
-                label="Number of Services"
+                label="Services"
                 name="services"
                 value={formData.services}
-                onChange={handleChange}
+                onChange={handleTextFieldChange}
+                inputProps={{ min: 0 }}
               />
             </Grid>
           </Grid>
         );
       default:
-        return null;
+        return 'Unknown step';
     }
   };
 
@@ -214,13 +264,13 @@ const MunicipalityAdd = () => {
         Add New Municipality
       </Typography>
 
-      <StyledPaper>
-        {error && (
-          <Alert severity="error" sx={{ mb: 3 }}>
-            {error}
-          </Alert>
-        )}
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
 
+      <StyledPaper>
         <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
           {steps.map((label) => (
             <Step key={label}>
@@ -229,34 +279,25 @@ const MunicipalityAdd = () => {
           ))}
         </Stepper>
 
-        <Box component="form" onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           {getStepContent(activeStep)}
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3, gap: 2 }}>
-            {activeStep > 0 && (
-              <Button onClick={handleBack}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
+            {activeStep !== 0 && (
+              <Button onClick={handleBack} sx={{ mr: 1 }}>
                 Back
               </Button>
             )}
-            {activeStep < steps.length - 1 ? (
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={handleNext}
-              >
-                Next
+            {activeStep === steps.length - 1 ? (
+              <Button type="submit" variant="contained" color="primary">
+                Create Municipality
               </Button>
             ) : (
-              <Button
-                type="submit"
-                variant="contained"
-                color="primary"
-              >
-                Add Municipality
+              <Button variant="contained" onClick={handleNext}>
+                Next
               </Button>
             )}
           </Box>
-        </Box>
+        </form>
       </StyledPaper>
     </Container>
   );
