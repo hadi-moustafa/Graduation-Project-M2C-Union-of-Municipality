@@ -10,6 +10,7 @@ import MunicipalityList from './pages/municipalities/MunicipalityList';
 import MunicipalityAdd from './pages/municipalities/MunicipalityAdd';
 import MunicipalityEdit from './pages/municipalities/MunicipalityEdit';
 import MunicipalityCompare from './pages/municipalities/MunicipalityCompare';
+import MunicipalityResources from './pages/municipalities/MunicipalityResources';
 import NotificationCenter from './pages/notifications/NotificationCenter';
 import EmergencyAlert from './pages/notifications/EmergencyAlert';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -49,6 +50,11 @@ function App() {
                 <Route path="/municipalities/compare" element={
                   <ProtectedRoute>
                     <MunicipalityCompare />
+                  </ProtectedRoute>
+                } />
+                <Route path="/municipalities/resources" element={
+                  <ProtectedRoute>
+                    <MunicipalityResources />
                   </ProtectedRoute>
                 } />
                 <Route path="/notifications/center" element={
