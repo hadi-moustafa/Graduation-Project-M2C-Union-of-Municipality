@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Paper,
@@ -22,6 +22,7 @@ import {
   DialogActions,
   FormControlLabel,
   FormGroup,
+  CircularProgress,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import {
@@ -48,24 +49,45 @@ const EmergencyHeader = styled(Box)(({ theme }) => ({
   marginBottom: theme.spacing(3),
 }));
 
-// Mock data for municipalities
-const municipalities = [
-  { id: 1, name: 'Beirut Municipality', avatar: 'B', region: 'Beirut' },
-  { id: 2, name: 'Tripoli Municipality', avatar: 'T', region: 'North' },
-  { id: 3, name: 'Sidon Municipality', avatar: 'S', region: 'South' },
-  { id: 4, name: 'Tyre Municipality', avatar: 'T', region: 'South' },
-  { id: 5, name: 'Jounieh Municipality', avatar: 'J', region: 'Mount Lebanon' },
-  { id: 6, name: 'Zahle Municipality', avatar: 'Z', region: 'Bekaa' },
-];
+interface Municipality {
+  _id: string;
+  name: string;
+  region: string;
+}
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const EmergencyAlert = () => {
-  const [selectedMunicipalities, setSelectedMunicipalities] = useState<number[]>([]);
+  const [municipalities, setMunicipalities] = useState<Municipality[]>([]);
+  const [selectedMunicipalities, setSelectedMunicipalities] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const handleSelectMunicipality = (municipalityId: number) => {
+  useEffect(() => {
+    fetchMunicipalities();
+  }, []);
+
+  const fetchMunicipalities = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API_BASE_URL}/municipalities`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch municipalities');
+      }
+      const data = await response.json();
+      setMunicipalities(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred while fetching municipalities');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectMunicipality = (municipalityId: string) => {
     setSelectedMunicipalities(prev =>
       prev.includes(municipalityId)
         ? prev.filter(id => id !== municipalityId)
@@ -77,7 +99,7 @@ const EmergencyAlert = () => {
     if (selectedMunicipalities.length === municipalities.length) {
       setSelectedMunicipalities([]);
     } else {
-      setSelectedMunicipalities(municipalities.map(m => m.id));
+      setSelectedMunicipalities(municipalities.map(m => m._id));
     }
   };
 
@@ -93,14 +115,34 @@ const EmergencyAlert = () => {
     setShowConfirmation(true);
   };
 
-  const handleConfirmSend = () => {
-    // TODO: Implement actual emergency alert sending logic
-    setShowConfirmation(false);
-    setShowSuccess(true);
-    setMessage('');
-    setSelectedMunicipalities([]);
-    setTimeout(() => setShowSuccess(false), 3000);
+  const handleConfirmSend = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // TODO: Implement actual emergency alert sending logic
+      // For now, we'll just simulate a successful send
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      setShowConfirmation(false);
+      setShowSuccess(true);
+      setMessage('');
+      setSelectedMunicipalities([]);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred while sending the alert');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (loading && municipalities.length === 0) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
@@ -159,10 +201,10 @@ const EmergencyAlert = () => {
               </Button>
             </Box>
 
-            <List sx={{ maxHeight: 400, overflow: 'auto' }}>
+            <List>
               {municipalities.map((municipality) => (
                 <ListItem
-                  key={municipality.id}
+                  key={municipality._id}
                   sx={{
                     border: '1px solid',
                     borderColor: 'divider',
@@ -171,11 +213,11 @@ const EmergencyAlert = () => {
                   }}
                 >
                   <Checkbox
-                    checked={selectedMunicipalities.includes(municipality.id)}
-                    onChange={() => handleSelectMunicipality(municipality.id)}
+                    checked={selectedMunicipalities.includes(municipality._id)}
+                    onChange={() => handleSelectMunicipality(municipality._id)}
                   />
                   <ListItemAvatar>
-                    <Avatar>{municipality.avatar}</Avatar>
+                    <Avatar>{municipality.name.charAt(0)}</Avatar>
                   </ListItemAvatar>
                   <ListItemText
                     primary={municipality.name}
@@ -220,9 +262,9 @@ const EmergencyAlert = () => {
             size="large"
             startIcon={<WarningIcon />}
             onClick={handleSendAlert}
-            disabled={!message.trim() || selectedMunicipalities.length === 0}
+            disabled={!message.trim() || selectedMunicipalities.length === 0 || loading}
           >
-            Send Emergency Alert
+            {loading ? <CircularProgress size={24} color="inherit" /> : 'Send Emergency Alert'}
           </Button>
         </Box>
       </StyledPaper>
@@ -255,8 +297,9 @@ const EmergencyAlert = () => {
             variant="contained"
             color="error"
             onClick={handleConfirmSend}
+            disabled={loading}
           >
-            Send Alert
+            {loading ? <CircularProgress size={24} color="inherit" /> : 'Send Alert'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -18,6 +18,7 @@ import LanguageIcon from '@mui/icons-material/Language';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
 import { useAuth } from '../context/AuthContext';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 const StyledAppBar = styled(AppBar)(({ theme }) => ({
   backgroundColor: 'white',
@@ -51,14 +52,78 @@ const SignInButton = styled(Button)(({ theme }) => ({
   },
 }));
 
+interface MenuItem {
+  text: string;
+  path: string;
+  subItems?: { text: string; path: string; }[];
+}
+
+const menuItems: MenuItem[] = [
+  { text: 'Home', path: '/' },
+  { 
+    text: 'Municipalities',
+    path: '/municipalities',
+    subItems: [
+      { text: 'List', path: '/municipalities' },
+      { text: 'Compare', path: '/municipalities/compare' },
+      { text: 'Resources', path: '/municipalities/resources' },
+    ]
+  },
+  { 
+    text: 'Documents',
+    path: '/documents',
+    subItems: [
+      { text: 'Issue Document', path: '/documents/issue' },
+      { text: 'Verify Document', path: '/documents/verify' },
+      { text: 'Renew Document', path: '/documents/renew' },
+    ]
+  },
+  { 
+    text: 'Services',
+    path: '/services',
+    subItems: [
+      { text: 'Available Services', path: '/services/available' },
+      { text: 'Feedback', path: '/services/feedback' },
+    ]
+  },
+  { 
+    text: 'Projects',
+    path: '/projects',
+    subItems: [
+      { text: 'Active Projects', path: '/projects/active' },
+      { text: 'Project Statistics', path: '/projects/statistics' },
+    ]
+  },
+  { 
+    text: 'Reports',
+    path: '/reports',
+    subItems: [
+      { text: 'Generate Report', path: '/reports/generate' },
+      { text: 'View Reports', path: '/reports/view' },
+    ]
+  },
+  { 
+    text: 'Notifications',
+    path: '/notifications',
+    subItems: [
+      { text: 'Notification Center', path: '/notifications/center' },
+      { text: 'Emergency Alerts', path: '/notifications/emergency' },
+    ]
+  },
+  { text: 'Contacts', path: '/contacts' },
+];
+
 const Header: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [langAnchorEl, setLangAnchorEl] = useState<null | HTMLElement>(null);
+  const [projectsAnchorEl, setProjectsAnchorEl] = useState<null | HTMLElement>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const navigate = useNavigate();
   const { isAuthenticated, logout } = useAuth();
+  const open = Boolean(anchorEl);
+  const projectsOpen = Boolean(projectsAnchorEl);
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -66,6 +131,10 @@ const Header: React.FC = () => {
 
   const handleLangMenu = (event: React.MouseEvent<HTMLElement>) => {
     setLangAnchorEl(event.currentTarget);
+  };
+
+  const handleProjectsClick = (event: React.MouseEvent<HTMLElement>) => {
+    setProjectsAnchorEl(event.currentTarget);
   };
 
   const handleClose = () => {
@@ -77,61 +146,9 @@ const Header: React.FC = () => {
     setLangAnchorEl(null);
   };
 
-  const menuItems = [
-    { text: 'Home', path: '/' },
-    { 
-      text: 'Municipalities',
-      path: '/municipalities',
-      subItems: [
-        { text: 'List', path: '/municipalities' },
-        { text: 'Compare', path: '/municipalities/compare' },
-        { text: 'Resources', path: '/municipalities/resources' },
-      ]
-    },
-    { 
-      text: 'Services',
-      path: '/services',
-      subItems: [
-        { text: 'Available Services', path: '/services/list' },
-        { text: 'Service Status', path: '/services/status' },
-        { text: 'Feedback', path: '/services/feedback' },
-      ]
-    },
-    { 
-      text: 'Projects',
-      path: '/projects',
-      subItems: [
-        { text: 'Active Projects', path: '/projects/active' },
-        { text: 'Project Statistics', path: '/projects/stats' },
-      ]
-    },
-    { 
-      text: 'Reports',
-      path: '/reports',
-      subItems: [
-        { text: 'Generate Report', path: '/reports/generate' },
-        { text: 'View Reports', path: '/reports/view' },
-      ]
-    },
-    { 
-      text: 'Documents',
-      path: '/documents',
-      subItems: [
-        { text: 'Issue Document', path: '/documents/issue' },
-        { text: 'Verify Document', path: '/documents/verify' },
-        { text: 'Blockchain Viewer', path: '/documents/blockchain' },
-      ]
-    },
-    { 
-      text: 'Notifications',
-      path: '/notifications',
-      subItems: [
-        { text: 'Notification Center', path: '/notifications/center' },
-        { text: 'Emergency Alerts', path: '/notifications/emergency' },
-      ]
-    },
-    { text: 'Contact', path: '/contact' },
-  ];
+  const handleProjectsClose = () => {
+    setProjectsAnchorEl(null);
+  };
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, menuText: string) => {
     setAnchorEl(event.currentTarget);

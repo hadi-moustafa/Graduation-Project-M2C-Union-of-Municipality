@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import {
   Container,
   Grid,
@@ -7,277 +7,364 @@ import {
   Box,
   Card,
   CardContent,
-  CardHeader,
-  IconButton,
   Button,
   Stack,
-  Divider,
+  useTheme,
+  useMediaQuery,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
 import {
   TrendingUp as TrendingUpIcon,
   People as PeopleIcon,
   Assignment as AssignmentIcon,
   Warning as WarningIcon,
-  MoreVert as MoreVertIcon,
   ArrowForward as ArrowForwardIcon,
+  LocationCity as LocationCityIcon,
+  EmojiEvents as EmojiEventsIcon,
+  Speed as SpeedIcon,
+  LocationOn as LocationOnIcon,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import CountUp from 'react-countup';
+import { ErrorBoundary } from 'react-error-boundary';
 
-const StyledPaper = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(3),
-  borderRadius: theme.spacing(1),
-  boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.05)',
-  height: '100%',
+// Styled Components
+const HeroSection = styled(Box)(({ theme }) => ({
+  background: `linear-gradient(45deg, ${theme.palette.primary.main} 30%, ${theme.palette.primary.dark} 90%)`,
+  color: 'white',
+  padding: theme.spacing(8, 0),
+  marginBottom: theme.spacing(6),
+  borderRadius: theme.spacing(2),
+  position: 'relative',
+  overflow: 'hidden',
+  minHeight: '500px',
+  display: 'flex',
+  alignItems: 'center',
 }));
 
-const MetricCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(({ theme }) => ({
   height: '100%',
-  borderRadius: theme.spacing(1),
-  boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.05)',
-}));
-
-const QuickAccessCard = styled(Card)(({ theme }) => ({
-  height: '100%',
-  borderRadius: theme.spacing(1),
-  boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.05)',
-  transition: 'transform 0.2s',
+  borderRadius: theme.spacing(2),
+  boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+  transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
   '&:hover': {
-    transform: 'translateY(-4px)',
-    boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)',
+    transform: 'translateY(-8px)',
+    boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.15)',
   },
 }));
 
-// Mock data for charts
-const projectData = [
-  { name: 'Jan', value: 4000 },
-  { name: 'Feb', value: 3000 },
-  { name: 'Mar', value: 2000 },
-  { name: 'Apr', value: 2780 },
-  { name: 'May', value: 1890 },
-  { name: 'Jun', value: 2390 },
-];
+const FeatureCard = styled(Card)(({ theme }) => ({
+  padding: theme.spacing(3),
+  borderRadius: theme.spacing(2),
+  background: 'white',
+  boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+  height: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  textAlign: 'center',
+}));
 
-const complaintData = [
-  { name: 'Infrastructure', value: 400 },
-  { name: 'Services', value: 300 },
-  { name: 'Environment', value: 300 },
-  { name: 'Other', value: 200 },
-];
+const StatCard = styled(Card)(({ theme }) => ({
+  padding: theme.spacing(3),
+  borderRadius: theme.spacing(2),
+  background: 'white',
+  boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+  height: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  textAlign: 'center',
+}));
 
-const COLORS = ['#003366', '#00a0dc', '#4caf50', '#ff9800'];
+const MapWrapper = styled(Box)(({ theme }) => ({
+  padding: theme.spacing(8, 0),
+  background: theme.palette.grey[50],
+  position: 'relative',
+}));
+
+const StyledMapContainer = styled(Box)(({ theme }) => ({
+  height: '500px',
+  width: '100%',
+  borderRadius: theme.spacing(2),
+  overflow: 'hidden',
+  boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+  '& .leaflet-container': {
+    height: '100%',
+    width: '100%',
+  },
+}));
+
+// Lazy load the Map component
+const Map = lazy(() => import('../components/Map'));
+
+// Animation variants
+const fadeInUp = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
 
 const Home = () => {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  const quickAccessItems = [
+  const stats = [
+    { icon: <LocationCityIcon sx={{ fontSize: 40, color: 'primary.main' }} />, value: 24, label: 'Municipalities', suffix: '' },
+    { icon: <AssignmentIcon sx={{ fontSize: 40, color: 'primary.main' }} />, value: 156, label: 'Active Projects', suffix: '' },
+    { icon: <WarningIcon sx={{ fontSize: 40, color: 'primary.main' }} />, value: 89, label: 'Open Complaints', suffix: '' },
+    { icon: <PeopleIcon sx={{ fontSize: 40, color: 'primary.main' }} />, value: 2.4, label: 'Total Population', suffix: 'M' },
+  ];
+
+  const features = [
     {
-      title: 'Municipalities',
-      description: 'Manage and view all municipalities',
-      icon: <PeopleIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
-      path: '/municipalities',
+      icon: <LocationCityIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
+      title: 'Municipality Management',
+      description: 'Efficiently manage and monitor all municipalities in one place',
     },
     {
-      title: 'Projects',
-      description: 'Track ongoing and completed projects',
       icon: <AssignmentIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
-      path: '/projects',
+      title: 'Project Tracking',
+      description: 'Track progress and manage resources for all ongoing projects',
     },
     {
-      title: 'Complaints',
-      description: 'View and manage citizen complaints',
       icon: <WarningIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
-      path: '/complaints',
+      title: 'Complaint Resolution',
+      description: 'Quick and efficient handling of citizen complaints',
+    },
+    {
+      icon: <SpeedIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
+      title: 'Performance Analytics',
+      description: 'Real-time analytics and insights for better decision making',
     },
   ];
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Typography variant="h4" gutterBottom>
-        Dashboard
-      </Typography>
-
-      {/* Key Metrics */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <PeopleIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-                <Box>
-                  <Typography variant="h6" color="text.secondary">
-                    Total Municipalities
-                  </Typography>
-                  <Typography variant="h4">24</Typography>
-                </Box>
-              </Box>
-              <Typography variant="body2" color="success.main" sx={{ display: 'flex', alignItems: 'center' }}>
-                <TrendingUpIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                12% increase
-              </Typography>
-            </CardContent>
-          </MetricCard>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <AssignmentIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-                <Box>
-                  <Typography variant="h6" color="text.secondary">
-                    Active Projects
-                  </Typography>
-                  <Typography variant="h4">156</Typography>
-                </Box>
-              </Box>
-              <Typography variant="body2" color="success.main" sx={{ display: 'flex', alignItems: 'center' }}>
-                <TrendingUpIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                8% increase
-              </Typography>
-            </CardContent>
-          </MetricCard>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <WarningIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-                <Box>
-                  <Typography variant="h6" color="text.secondary">
-                    Open Complaints
-                  </Typography>
-                  <Typography variant="h4">89</Typography>
-                </Box>
-              </Box>
-              <Typography variant="body2" color="error.main" sx={{ display: 'flex', alignItems: 'center' }}>
-                <TrendingUpIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                5% increase
-              </Typography>
-            </CardContent>
-          </MetricCard>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <PeopleIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-                <Box>
-                  <Typography variant="h6" color="text.secondary">
-                    Total Population
-                  </Typography>
-                  <Typography variant="h4">2.4M</Typography>
-                </Box>
-              </Box>
-              <Typography variant="body2" color="success.main" sx={{ display: 'flex', alignItems: 'center' }}>
-                <TrendingUpIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                3% increase
-              </Typography>
-            </CardContent>
-          </MetricCard>
-        </Grid>
-      </Grid>
-
-      {/* Quick Access */}
-      <Typography variant="h5" gutterBottom sx={{ mt: 4 }}>
-        Quick Access
-      </Typography>
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        {quickAccessItems.map((item) => (
-          <Grid item xs={12} md={4} key={item.title}>
-            <QuickAccessCard>
-              <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                  {item.icon}
-                  <Box sx={{ ml: 2 }}>
-                    <Typography variant="h6">{item.title}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {item.description}
-                    </Typography>
-                  </Box>
-                </Box>
+    <Box>
+      {/* Hero Section */}
+      <HeroSection>
+        <Container maxWidth="lg">
+          <Grid container spacing={4} alignItems="center">
+            <Grid item xs={12} md={6}>
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={fadeInUp}
+              >
+                <Typography variant="h2" gutterBottom sx={{ fontWeight: 'bold', color: 'white' }}>
+                  Smart Municipality Management
+                </Typography>
+                <Typography variant="h5" sx={{ mb: 4, opacity: 0.9, color: 'white' }}>
+                  Streamline your municipal operations with our comprehensive management platform
+                </Typography>
                 <Button
+                  variant="contained"
+                  color="secondary"
+                  size="large"
                   endIcon={<ArrowForwardIcon />}
-                  onClick={() => navigate(item.path)}
-                  sx={{ mt: 2 }}
+                  onClick={() => navigate('/municipalities')}
+                  sx={{ borderRadius: 2, px: 4, py: 1.5 }}
                 >
-                  View Details
+                  Get Started
                 </Button>
-              </CardContent>
-            </QuickAccessCard>
+              </motion.div>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5 }}
+              >
+                <Box
+                  component="img"
+                  src="/images/HomePageLandscape.jpeg"
+                  alt="Municipality Management"
+                  sx={{
+                    width: '100%',
+                    maxWidth: 500,
+                    height: 'auto',
+                    borderRadius: 2,
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+                    display: { xs: 'none', md: 'block' },
+                  }}
+                />
+              </motion.div>
+            </Grid>
           </Grid>
-        ))}
-      </Grid>
+        </Container>
+      </HeroSection>
 
-      {/* Charts */}
-      <Grid container spacing={3}>
-        <Grid item xs={12} md={8}>
-          <StyledPaper>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-              <Typography variant="h6">Project Progress</Typography>
-              <IconButton size="small">
-                <MoreVertIcon />
-              </IconButton>
-            </Box>
-            <Box sx={{ height: 300 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={projectData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="value" fill="#003366" name="Projects" />
-                </BarChart>
-              </ResponsiveContainer>
-            </Box>
-          </StyledPaper>
-        </Grid>
-        <Grid item xs={12} md={4}>
-          <StyledPaper>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-              <Typography variant="h6">Complaints by Category</Typography>
-              <IconButton size="small">
-                <MoreVertIcon />
-              </IconButton>
-            </Box>
-            <Box sx={{ height: 300 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={complaintData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  >
-                    {complaintData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </Box>
-          </StyledPaper>
-        </Grid>
-      </Grid>
-    </Container>
+      {/* Stats Section */}
+      <Container maxWidth="lg" sx={{ mb: 8 }}>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainer}
+        >
+          <Grid container spacing={3}>
+            {stats.map((stat, index) => (
+              <Grid item xs={12} sm={6} md={3} key={index}>
+                <motion.div variants={fadeInUp}>
+                  <StatCard>
+                    <Box sx={{ mb: 2 }}>{stat.icon}</Box>
+                    <Typography variant="h3" color="primary" gutterBottom>
+                      <CountUp end={stat.value} duration={2.5} suffix={stat.suffix} />
+                    </Typography>
+                    <Typography variant="h6" color="text.secondary">
+                      {stat.label}
+                    </Typography>
+                  </StatCard>
+                </motion.div>
+              </Grid>
+            ))}
+          </Grid>
+        </motion.div>
+      </Container>
+
+      {/* Features Section */}
+      <Box sx={{ bgcolor: 'grey.50', py: 8 }}>
+        <Container maxWidth="lg">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={staggerContainer}
+          >
+            <Typography variant="h3" align="center" gutterBottom sx={{ mb: 6 }}>
+              Key Features
+            </Typography>
+            <Grid container spacing={4}>
+              {features.map((feature, index) => (
+                <Grid item xs={12} sm={6} md={3} key={index}>
+                  <motion.div variants={fadeInUp}>
+                    <FeatureCard>
+                      <Box sx={{ mb: 2 }}>{feature.icon}</Box>
+                      <Typography variant="h5" gutterBottom>
+                        {feature.title}
+                      </Typography>
+                      <Typography variant="body1" color="text.secondary">
+                        {feature.description}
+                      </Typography>
+                    </FeatureCard>
+                  </motion.div>
+                </Grid>
+              ))}
+            </Grid>
+          </motion.div>
+        </Container>
+      </Box>
+
+      {/* Quick Access Section */}
+      <Container maxWidth="lg" sx={{ py: 8 }}>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainer}
+        >
+          <Typography variant="h3" align="center" gutterBottom sx={{ mb: 6 }}>
+            Quick Access
+          </Typography>
+          <Grid container spacing={4}>
+            {[
+              { title: 'Municipalities', path: '/municipalities', icon: <LocationCityIcon /> },
+              { title: 'Projects', path: '/projects', icon: <AssignmentIcon /> },
+              { title: 'Complaints', path: '/complaints', icon: <WarningIcon /> },
+              { title: 'Reports', path: '/reports', icon: <EmojiEventsIcon /> },
+            ].map((item, index) => (
+              <Grid item xs={12} sm={6} md={3} key={index}>
+                <motion.div variants={fadeInUp}>
+                  <StyledCard onClick={() => navigate(item.path)}>
+                    <CardContent sx={{ textAlign: 'center', py: 4 }}>
+                      <Box sx={{ mb: 2 }}>{item.icon}</Box>
+                      <Typography variant="h5" gutterBottom>
+                        {item.title}
+                      </Typography>
+                      <Button
+                        variant="text"
+                        endIcon={<ArrowForwardIcon />}
+                        sx={{ mt: 2 }}
+                      >
+                        Access
+                      </Button>
+                    </CardContent>
+                  </StyledCard>
+                </motion.div>
+              </Grid>
+            ))}
+          </Grid>
+        </motion.div>
+      </Container>
+
+      {/* Map Section */}
+      <MapWrapper>
+        <Container maxWidth="lg">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={staggerContainer}
+          >
+            <Typography variant="h3" align="center" gutterBottom sx={{ mb: 6 }}>
+              South Lebanon Municipalities
+            </Typography>
+            <Grid container spacing={4}>
+              <Grid item xs={12}>
+                <motion.div variants={fadeInUp}>
+                  <StyledMapContainer>
+                    <Suspense 
+                      fallback={
+                        <Box 
+                          sx={{ 
+                            height: '500px', 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            justifyContent: 'center',
+                            bgcolor: 'grey.100',
+                            borderRadius: 2
+                          }}
+                        >
+                          <Typography variant="h6" color="text.secondary">
+                            Loading map...
+                          </Typography>
+                        </Box>
+                      }
+                    >
+                      <ErrorBoundary fallback={
+                        <Box 
+                          sx={{ 
+                            height: '500px', 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            justifyContent: 'center',
+                            bgcolor: 'error.light',
+                            borderRadius: 2
+                          }}
+                        >
+                          <Typography variant="h6" color="error">
+                            Failed to load map. Please refresh the page.
+                          </Typography>
+                        </Box>
+                      }>
+                        <Map />
+                      </ErrorBoundary>
+                    </Suspense>
+                  </StyledMapContainer>
+                </motion.div>
+              </Grid>
+            </Grid>
+          </motion.div>
+        </Container>
+      </MapWrapper>
+    </Box>
   );
 };
 

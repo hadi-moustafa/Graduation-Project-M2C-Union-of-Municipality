@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Paper,
@@ -15,6 +15,8 @@ import {
   Chip,
   IconButton,
   Divider,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import {
@@ -25,7 +27,12 @@ import {
   MoreVert as MoreVertIcon,
 } from '@mui/icons-material';
 
-// Define types for messages
+interface Municipality {
+  _id: string;
+  name: string;
+  region: string;
+}
+
 interface Message {
   id: number;
   sender: string;
@@ -34,9 +41,11 @@ interface Message {
   type: 'sent' | 'received';
 }
 
-type Messages = {
-  [key: number]: Message[];
-};
+interface Messages {
+  [key: string]: Message[];
+}
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const ChatContainer = styled(Paper)(({ theme }) => ({
   height: 'calc(100vh - 200px)',
@@ -114,56 +123,43 @@ const MunicipalityItem = styled(ListItem)(({ theme }) => ({
   },
 }));
 
-// Mock data for municipalities
-const municipalities = [
-  { id: 1, name: 'Beirut Municipality', avatar: 'B', region: 'Beirut' },
-  { id: 2, name: 'Tripoli Municipality', avatar: 'T', region: 'North' },
-  { id: 3, name: 'Sidon Municipality', avatar: 'S', region: 'South' },
-  { id: 4, name: 'Tyre Municipality', avatar: 'T', region: 'South' },
-  { id: 5, name: 'Jounieh Municipality', avatar: 'J', region: 'Mount Lebanon' },
-  { id: 6, name: 'Zahle Municipality', avatar: 'Z', region: 'Bekaa' },
-];
-
-// Mock data for messages
-const initialMessages: Messages = {
-  1: [
-    {
-      id: 1,
-      sender: 'Beirut Municipality',
-      content: 'Hello, we need to coordinate on the upcoming project.',
-      timestamp: '10:30 AM',
-      type: 'received',
-    },
-    {
-      id: 2,
-      sender: 'You',
-      content: 'Sure, what do you need?',
-      timestamp: '10:31 AM',
-      type: 'sent',
-    },
-  ],
-  2: [
-    {
-      id: 1,
-      sender: 'Tripoli Municipality',
-      content: 'Good morning! How can we assist you today?',
-      timestamp: '09:15 AM',
-      type: 'received',
-    },
-  ],
-  3: [],
-  4: [],
-  5: [],
-  6: [],
-};
-
 const NotificationCenter = () => {
-  const [selectedMunicipality, setSelectedMunicipality] = useState<number | null>(null);
+  const [municipalities, setMunicipalities] = useState<Municipality[]>([]);
+  const [selectedMunicipality, setSelectedMunicipality] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<Messages>(initialMessages);
+  const [messages, setMessages] = useState<Messages>({});
   const [showChat, setShowChat] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSelectMunicipality = (municipalityId: number) => {
+  useEffect(() => {
+    fetchMunicipalities();
+  }, []);
+
+  const fetchMunicipalities = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API_BASE_URL}/municipalities`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch municipalities');
+      }
+      const data = await response.json();
+      setMunicipalities(data);
+      // Initialize empty messages for each municipality
+      const initialMessages: Messages = {};
+      data.forEach((municipality: Municipality) => {
+        initialMessages[municipality._id] = [];
+      });
+      setMessages(initialMessages);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred while fetching municipalities');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectMunicipality = (municipalityId: string) => {
     setSelectedMunicipality(municipalityId);
     setShowChat(true);
   };
@@ -200,14 +196,28 @@ const NotificationCenter = () => {
   };
 
   const selectedMunicipalityData = selectedMunicipality 
-    ? municipalities.find(m => m.id === selectedMunicipality)
+    ? municipalities.find(m => m._id === selectedMunicipality)
     : null;
+
+  if (loading && municipalities.length === 0) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Typography variant="h4" gutterBottom>
         Notification Center
       </Typography>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={showChat ? 3 : 12}>
@@ -218,12 +228,12 @@ const NotificationCenter = () => {
             <List sx={{ maxHeight: 'calc(100% - 60px)', overflow: 'auto' }}>
               {municipalities.map((municipality) => (
                 <MunicipalityItem
-                  key={municipality.id}
-                  onClick={() => handleSelectMunicipality(municipality.id)}
-                  className={selectedMunicipality === municipality.id ? 'selected' : ''}
+                  key={municipality._id}
+                  onClick={() => handleSelectMunicipality(municipality._id)}
+                  className={selectedMunicipality === municipality._id ? 'selected' : ''}
                 >
                   <ListItemAvatar>
-                    <Avatar>{municipality.avatar}</Avatar>
+                    <Avatar>{municipality.name.charAt(0)}</Avatar>
                   </ListItemAvatar>
                   <ListItemText
                     primary={municipality.name}
@@ -241,7 +251,7 @@ const NotificationCenter = () => {
           </Paper>
         </Grid>
 
-        {showChat && selectedMunicipalityData && selectedMunicipality !== null && (
+        {showChat && selectedMunicipalityData && (
           <Grid item xs={12} md={9}>
             <ChatContainer>
               <ChatHeader>
@@ -253,7 +263,7 @@ const NotificationCenter = () => {
                     <ArrowBackIcon />
                   </IconButton>
                   <Avatar sx={{ bgcolor: 'white', color: 'black' }}>
-                    {selectedMunicipalityData.avatar}
+                    {selectedMunicipalityData.name.charAt(0)}
                   </Avatar>
                   <Box>
                     <Typography variant="h6" sx={{ color: 'white' }}>
@@ -270,55 +280,48 @@ const NotificationCenter = () => {
               </ChatHeader>
 
               <MessageList>
-                {messages[selectedMunicipality].map((msg: Message) => (
-                  <MessageItem key={msg.id} className={msg.type}>
-                    <MessageBubble className={msg.type}>
-                      <Typography variant="body1">{msg.content}</Typography>
-                      <Typography variant="caption" sx={{ opacity: 0.7 }}>
-                        {msg.timestamp}
-                      </Typography>
-                    </MessageBubble>
-                  </MessageItem>
-                ))}
+                {selectedMunicipality && messages[selectedMunicipality] ? (
+                  messages[selectedMunicipality].map((msg: Message) => (
+                    <MessageItem key={msg.id} className={msg.type}>
+                      <MessageBubble className={msg.type}>
+                        <Typography variant="body1">{msg.content}</Typography>
+                        <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                          {msg.timestamp}
+                        </Typography>
+                      </MessageBubble>
+                    </MessageItem>
+                  ))
+                ) : (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                    <Typography variant="body1" color="text.secondary">
+                      No messages yet
+                    </Typography>
+                  </Box>
+                )}
               </MessageList>
 
               <InputContainer>
-                <Grid container spacing={2} alignItems="center">
-                  <Grid item>
-                    <IconButton>
-                      <AttachFileIcon />
-                    </IconButton>
-                  </Grid>
-                  <Grid item>
-                    <IconButton>
-                      <EmojiIcon />
-                    </IconButton>
-                  </Grid>
-                  <Grid item xs>
-                    <TextField
-                      fullWidth
-                      multiline
-                      maxRows={4}
-                      placeholder="Type your message..."
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      variant="outlined"
-                      size="small"
-                    />
-                  </Grid>
-                  <Grid item>
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      endIcon={<SendIcon />}
-                      onClick={handleSendMessage}
-                      disabled={!message.trim()}
-                    >
-                      Send
-                    </Button>
-                  </Grid>
-                </Grid>
+                <TextField
+                  fullWidth
+                  multiline
+                  maxRows={4}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  placeholder="Type a message..."
+                  variant="outlined"
+                  InputProps={{
+                    endAdornment: (
+                      <IconButton
+                        color="primary"
+                        onClick={handleSendMessage}
+                        disabled={!message.trim()}
+                      >
+                        <SendIcon />
+                      </IconButton>
+                    ),
+                  }}
+                />
               </InputContainer>
             </ChatContainer>
           </Grid>
